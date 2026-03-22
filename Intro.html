@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Solar System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --gold:    #c9a84c;
+      --gold2:   #ffe08a;
+      --cream:   #f0e6c8;
+      --deep:    #010208;
+      --mid:     #050d1a;
+      --accent:  #5baeff;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--deep);
+      overflow: hidden;
+      font-family: 'Cinzel', serif;
+    }
+
+    /* ─── CANVAS ─── */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    /* ─── INTRO OVERLAY ─── */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    /* ─── SOLAR ORRERY ─── */
+    #orrery {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      margin-bottom: 48px;
+      opacity: 0;
+      animation: fadeIn 1.2s ease forwards 0.3s;
+    }
+
+    /* Sun */
+    .sun-core {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 48px; height: 48px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 38%, #fff8d0 0%, #ffd040 35%, #ff8800 70%, #c03000 100%);
+      box-shadow:
+        0 0 18px 6px rgba(255, 160, 0, 0.9),
+        0 0 50px 18px rgba(255, 100, 0, 0.5),
+        0 0 100px 40px rgba(255, 80, 0, 0.2);
+      animation: sunPulse 3s ease-in-out infinite;
+      z-index: 5;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% { box-shadow: 0 0 18px 6px rgba(255,160,0,.9), 0 0 50px 18px rgba(255,100,0,.5), 0 0 100px 40px rgba(255,80,0,.2); }
+      50%       { box-shadow: 0 0 24px 10px rgba(255,180,0,1), 0 0 70px 26px rgba(255,120,0,.6), 0 0 130px 55px rgba(255,80,0,.25); }
+    }
+
+    /* Orbit rings */
+    .orbit {
+      position: absolute;
+      top: 50%; left: 50%;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 220, 120, 0.18);
+      transform: translate(-50%, -50%);
+      animation: spinOrbit linear infinite;
+    }
+
+    .orbit::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0%, var(--planet-color) 50%, transparent 100%);
+      width: var(--dot-size);
+      height: var(--dot-size);
+      top: calc(-1 * var(--dot-size) / 2);
+      left: 50%;
+      transform: translateX(-50%);
+      box-shadow: 0 0 6px 2px var(--planet-color);
+    }
+
+    @keyframes spinOrbit {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to   { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    /* Each orbit: size, duration, initial rotation, planet color/size */
+    .o1 { width:  70px; height:  70px; --dot-size:5px;  --planet-color:#b0b0b0; animation-duration: 4.0s;  animation-delay:-0.5s; }
+    .o2 { width:  96px; height:  96px; --dot-size:7px;  --planet-color:#e8c88a; animation-duration: 5.5s;  animation-delay:-1.2s; }
+    .o3 { width: 122px; height: 122px; --dot-size:8px;  --planet-color:#4fa3e0; animation-duration: 7.0s;  animation-delay:-2.1s; }
+    .o4 { width: 148px; height: 148px; --dot-size:6px;  --planet-color:#d4603a; animation-duration: 9.5s;  animation-delay:-0.8s; }
+    .o5 { width: 188px; height: 188px; --dot-size:14px; --planet-color:#c9a07a; animation-duration:14.0s;  animation-delay:-3.0s; }
+    .o6 { width: 224px; height: 224px; --dot-size:12px; --planet-color:#e2c97e; animation-duration:20.0s;  animation-delay:-5.5s; }
+    .o7 { width: 258px; height: 258px; --dot-size:10px; --planet-color:#7ec8d8; animation-duration:28.0s;  animation-delay:-8.0s; }
+    .o8 { width: 296px; height: 296px; --dot-size:9px;  --planet-color:#4060c0; animation-duration:38.0s;  animation-delay:-12s; }
+
+    /* Saturn ring visual */
+    .o6::before {
+      content: '';
+      position: absolute;
+      top: calc(-1 * 6px / 2 - 4px);
+      left: 50%;
+      transform: translateX(-50%) rotate(-20deg);
+      width: 22px; height: 8px;
+      border-radius: 50%;
+      border: 2px solid rgba(226, 201, 126, 0.6);
+    }
+
+    /* ─── TEXT BLOCK ─── */
+    .intro-eyebrow {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 7px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      opacity: 0;
+      animation: slideUp 1s cubic-bezier(0.16,1,0.3,1) forwards 1.0s;
+    }
+
+    .intro-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(42px, 7vw, 80px);
+      font-weight: 700;
+      color: transparent;
+      background: linear-gradient(135deg, #fff5cc 0%, var(--gold2) 30%, var(--gold) 60%, #a06020 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      letter-spacing: 4px;
+      line-height: 1.05;
+      text-align: center;
+      margin-bottom: 22px;
+      opacity: 0;
+      animation: titleReveal 1.4s cubic-bezier(0.16,1,0.3,1) forwards 1.3s;
+      text-shadow: none;
+      filter: drop-shadow(0 0 30px rgba(200, 160, 60, 0.4));
+    }
+
+    .intro-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(13px, 2vw, 17px);
+      color: rgba(240, 230, 200, 0.65);
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: 56px;
+      max-width: 440px;
+      line-height: 1.7;
+      opacity: 0;
+      animation: slideUp 1s cubic-bezier(0.16,1,0.3,1) forwards 1.9s;
+    }
+
+    /* ─── ENTER BUTTON ─── */
+    .enter-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      opacity: 0;
+      pointer-events: none;
+      animation: fadeIn 1s ease forwards 2.5s;
+      transition: color 0.3s;
+    }
+
+    .enter-btn.ready { pointer-events: auto; }
+    .enter-btn:hover { color: var(--gold2); }
+
+    .enter-btn:hover .btn-line { width: 44px; opacity: 1; }
+    .enter-btn:hover .btn-arrow { transform: translateX(6px); }
+
+    .btn-line {
+      display: block;
+      width: 28px; height: 1px;
+      background: var(--gold);
+      transition: width 0.3s, opacity 0.3s;
+      opacity: 0.6;
+    }
+
+    .btn-arrow {
+      transition: transform 0.3s;
+    }
+
+    /* ─── HORIZONTAL RULE DECORATION ─── */
+    .deco-rule {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 40px;
+      opacity: 0;
+      animation: fadeIn 1s ease forwards 1.7s;
+    }
+
+    .deco-rule span {
+      display: block;
+      height: 1px;
+      width: 80px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .deco-diamond {
+      width: 6px; height: 6px;
+      background: var(--gold);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    /* ─── PLANET COUNTER (bottom) ─── */
+    .planet-ticks {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      opacity: 0;
+      animation: fadeIn 1s ease forwards 2.2s;
+      z-index: 10;
+    }
+
+    .tick {
+      width: 22px; height: 1px;
+      background: rgba(201, 168, 76, 0.35);
+      transition: background 0.3s, width 0.3s;
+    }
+    .tick.active {
+      background: var(--gold);
+      width: 32px;
+    }
+
+    /* ─── SCAN LINE OVERLAY ─── */
+    .scan {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.06) 3px,
+        rgba(0, 0, 0, 0.06) 4px
+      );
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0.4;
+    }
+
+    /* ─── EXIT TRANSITION ─── */
+    #curtain {
+      position: fixed;
+      inset: 0;
+      background: var(--deep);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+    }
+
+    #curtain.closing { opacity: 1; pointer-events: auto; }
+
+    /* ─── KEYFRAMES ─── */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes titleReveal {
+      from { opacity: 0; transform: translateY(30px) scale(0.95); filter: drop-shadow(0 0 0px transparent) blur(6px); }
+      to   { opacity: 1; transform: translateY(0) scale(1);       filter: drop-shadow(0 0 30px rgba(200,160,60,.4)) blur(0); }
+    }
+
+    /* Loading bar */
+    #loader {
+      position: fixed;
+      bottom: 0; left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold2));
+      z-index: 60;
+      transition: width 0.08s linear;
+      box-shadow: 0 0 10px var(--gold);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scan line texture -->
+  <div class="scan"></div>
+
+  <!-- Loading bar -->
+  <div id="loader"></div>
+
+  <!-- Curtain for exit -->
+  <div id="curtain"></div>
+
+  <!-- Star canvas -->
+  <canvas id="starCanvas"></canvas>
+
+  <!-- Main intro -->
+  <div id="intro">
+    <div id="orrery">
+      <div class="sun-core"></div>
+      <div class="orbit o1"></div>
+      <div class="orbit o2"></div>
+      <div class="orbit o3"></div>
+      <div class="orbit o4"></div>
+      <div class="orbit o5"></div>
+      <div class="orbit o6"></div>
+      <div class="orbit o7"></div>
+      <div class="orbit o8"></div>
+    </div>
+
+    <p class="intro-eyebrow">A journey through space &amp; time</p>
+
+    <h1 class="intro-title">The Solar<br>System</h1>
+
+    <div class="deco-rule">
+      <span></span>
+      <div class="deco-diamond"></div>
+      <span></span>
+    </div>
+
+    <p class="intro-sub">Eight worlds. One star. Infinite wonder.<br>Explore our cosmic neighbourhood.</p>
+
+    <button class="enter-btn" id="enterBtn" onclick="enterSolarSystem()">
+      <span class="btn-line"></span>
+      Begin Exploration
+      <span class="btn-arrow">→</span>
+    </button>
+  </div>
+
+  <!-- Planet name ticks -->
+  <div class="planet-ticks" id="ticks"></div>
+
+  <script>
+    /* ── STARFIELD CANVAS ── */
+    const canvas = document.getElementById('starCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let W, H, stars = [];
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function initStars(count = 700) {
+      stars = [];
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.4 + 0.2,
+          a: Math.random(),
+          speed: Math.random() * 0.004 + 0.001,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+    initStars();
+
+    // A few "shooting stars"
+    let shooters = [];
+    function spawnShooter() {
+      shooters.push({
+        x: Math.random() * W * 0.8,
+        y: Math.random() * H * 0.4,
+        vx: (Math.random() * 3 + 2),
+        vy: (Math.random() * 1.5 + 0.5),
+        life: 1, len: Math.random() * 120 + 60
+      });
+    }
+    setInterval(spawnShooter, 2800);
+
+    function drawStars(t) {
+      ctx.clearRect(0, 0, W, H);
+
+      // Background nebula glow
+      const grad = ctx.createRadialGradient(W*0.5, H*0.5, 0, W*0.5, H*0.5, W*0.65);
+      grad.addColorStop(0,   'rgba(5, 15, 40, 0.6)');
+      grad.addColorStop(0.5, 'rgba(2,  8, 22, 0.4)');
+      grad.addColorStop(1,   'rgba(1,  2,  8, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Side nebula wisps
+      const wisps = [
+        { cx: W*0.1, cy: H*0.3, r: W*0.3, c: 'rgba(30,60,120,0.08)' },
+        { cx: W*0.9, cy: H*0.7, r: W*0.35, c: 'rgba(60,20,80,0.07)' },
+        { cx: W*0.5, cy: H*0.85, r: W*0.4, c: 'rgba(20,40,90,0.06)' },
+      ];
+      wisps.forEach(w => {
+        const g = ctx.createRadialGradient(w.cx, w.cy, 0, w.cx, w.cy, w.r);
+        g.addColorStop(0, w.c);
+        g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      });
+
+      // Stars
+      stars.forEach(s => {
+        const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(s.phase + t * s.speed));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 245, 220, ${alpha * s.a})`;
+        ctx.fill();
+      });
+
+      // Shooting stars
+      shooters = shooters.filter(s => s.life > 0);
+      shooters.forEach(s => {
+        s.x += s.vx * 2.5;
+        s.y += s.vy * 2.5;
+        s.life -= 0.018;
+
+        const g2 = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * s.len / s.vx, s.y - s.vy * s.len / s.vx);
+        g2.addColorStop(0,   `rgba(255,240,200,${s.life * 0.9})`);
+        g2.addColorStop(0.4, `rgba(200,210,255,${s.life * 0.4})`);
+        g2.addColorStop(1,   'transparent');
+
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - s.vx * (s.len / s.vx), s.y - s.vy * (s.len / s.vx));
+        ctx.strokeStyle = g2;
+        ctx.lineWidth = 1.5 * s.life;
+        ctx.stroke();
+      });
+    }
+
+    let tAnim = 0;
+    function loop() {
+      tAnim += 0.016;
+      drawStars(tAnim);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    /* ── FAKE LOAD PROGRESS ── */
+    const loaderEl = document.getElementById('loader');
+    let progress = 0;
+    const loadInterval = setInterval(() => {
+      progress += Math.random() * 6 + 2;
+      if (progress >= 100) { progress = 100; clearInterval(loadInterval); }
+      loaderEl.style.width = progress + '%';
+    }, 120);
+
+    /* ── PLANET TICKS ── */
+    const names = ['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
+    const ticksEl = document.getElementById('ticks');
+    names.forEach((n, i) => {
+      const d = document.createElement('div');
+      d.className = 'tick';
+      d.title = n;
+      ticksEl.appendChild(d);
+    });
+
+    // Cycle active tick
+    let activeTick = 0;
+    setInterval(() => {
+      document.querySelectorAll('.tick').forEach((t,i) => t.classList.toggle('active', i === activeTick));
+      activeTick = (activeTick + 1) % names.length;
+    }, 600);
+
+    /* ── ENABLE ENTER BUTTON ── */
+    setTimeout(() => {
+      document.getElementById('enterBtn').classList.add('ready');
+    }, 2700);
+
+    /* ── ENTER TRANSITION ── */
+    function enterSolarSystem() {
+      const curtain = document.getElementById('curtain');
+      curtain.classList.add('closing');
+
+      setTimeout(() => {
+        // Replace with your actual app entry point.
+        // e.g. window.location.href = './index.html';
+        // or call your init() if bundled together.
+
+        // For demo: just reload (swap this line for real navigation)
+        document.getElementById('intro').style.opacity = '0';
+        document.getElementById('intro').style.transition = 'opacity 0.5s';
+
+        // Simulate launching the THREE.js solar system
+        // In real usage: import and init your main scene here,
+        // or: window.location.href = 'app.html';
+        setTimeout(() => {
+          curtain.style.background = '#000';
+          curtain.style.opacity = '0';
+          curtain.style.transition = 'opacity 1s ease';
+          // Navigate to the main Earth scene
+          window.location.href = 'index.html';
+        }, 500);
+      }, 900);
+    }
+
+    /* ── KEYBOARD SHORTCUT ── */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') enterSolarSystem();
+    });
+  </script>
+</body>
+</html>
